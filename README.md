@@ -1,11 +1,11 @@
-# チーム戦ビンゴ Ver1.6(Minecraft 1.21.11 / Fabric + Fantasy)
+# チーム戦ビンゴ Ver1.8(Minecraft 1.21.11 / Fabric + Fantasy)
 
-構成: `team_bingo_Ver1.6`(データパック)+ `mod/`(ホストのみ導入。jar: `bingomap-1.6.0.jar`)
-**データパックとMODは必ずセットで更新**(Ver1.6 ⇔ MOD 1.6.0)。更新時は古い `team_bingo_*` フォルダ・古いjarを削除。
+構成: `team_bingo_Ver1.8`(データパック)+ `mod/`(ホストのみ導入。jar: `bingomap-1.7.0.jar`)
+**データパックとMODは必ずセットで更新**(Ver1.6 ⇔ MOD 1.7.0)。更新時は古い `team_bingo_*` フォルダ・古いjarを削除。
 
 ## 更新手順
-1. mod/ をGitHubへ上書き → ビルド → `bingomap-1.6.0.jar` を mods へ(旧jarは削除)。
-2. datapacks から旧 `team_bingo_*` を削除し、`team_bingo_Ver1.6` を入れる。
+1. mod/ をGitHubへ上書き → ビルド → `bingomap-1.7.0.jar` を mods へ(旧jarは削除)。
+2. datapacks から旧 `team_bingo_*` を削除し、`team_bingo_Ver1.8` を入れる。
 3. `/function bingo:admin/rebuild_lobby` → `/function bingo:admin/reset`。
 
 ## ロビー
@@ -41,3 +41,7 @@
 - **チーム参加の仕組みを変更**: 中央のドロッパー(青の羊毛5・赤の羊毛5)には専用のボタンのみ。押すと羊毛が1つ出ます(自動補充なし・リセットで入れ直し)。チーム参加は左(青)・右(赤)の独立したボタンで、くじで出た色のチームに自分で参加します。
 - **リセットごとに新しいシード値**: `/function bingo:admin/reset` で新しいランダムシードに変更し、次のゲームの準備ワールド・ビンゴワールドは同じ新シードで生成されます(準備とビンゴは同一シード)。初回(サーバー起動後)はメインワールドと同じシードです。確認は `/bingomap seed show`。
 - ロビー変更あり: 更新後は `/function bingo:admin/rebuild_lobby` を実行。
+
+## Ver1.7 / Ver1.8 の変更
+- Ver1.7: ドロッパーは上向きに射出、羊毛は消さない、設定/準備完了ボタンの二重反応を修正(待ち時間25tick)。
+- Ver1.8(データパック+MOD 1.7.0): 特殊ルールのクリエイティブ終了処理を修正。サバイバルへの復帰を最初に実行し、「クリエイティブ産」の印付けはMODの `/bingomap mark` で行うように変更(item modifier を廃止)。
