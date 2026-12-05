@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 
@@ -64,9 +65,14 @@ public class BingoMapMod implements ModInitializer {
                 .then(Commands.literal("frame")
                     .then(Commands.argument("pos", BlockPosArgument.blockPos())
                         .then(Commands.argument("roles", StringArgumentType.word())
-                            .executes(BingoMapMod::frame))))
+                            .executes(BingoMapMod::frame)
+                            .then(Commands.argument("k", IntegerArgumentType.integer(0, 99))
+                                .then(Commands.argument("n", IntegerArgumentType.integer(0, 99))
+                                    .executes(BingoMapMod::frame))))))
                 .then(Commands.literal("diag")
                     .executes(BingoMapMod::diag))
+                .then(Commands.literal("cells")
+                    .executes(BingoMapMod::cells))
                 .then(Commands.literal("dim")
                     .then(Commands.literal("open")
                         .then(Commands.argument("kind", StringArgumentType.word())
@@ -94,12 +100,43 @@ public class BingoMapMod implements ModInitializer {
         ItemFrame frame = new ItemFrame(level, pos, Direction.SOUTH);
         frame.setInvulnerable(true);
         frame.addTag("bingo.frame");
-        frame.addTag("bingo.new");
+        try {
+            // exact identification of the card cell: tags bingo.k<base> and bingo.n<cell>
+            frame.addTag("bingo.k" + IntegerArgumentType.getInteger(ctx, "k"));
+            frame.addTag("bingo.n" + IntegerArgumentType.getInteger(ctx, "n"));
+        } catch (IllegalArgumentException ignored) {
+            // called without k / n
+        }
         for (String r : roles.split("\\+")) {
             if (!r.isEmpty()) frame.addTag("bingo." + r);
         }
         level.addFreshEntity(frame);
         return 1;
+    }
+
+    /** Lists the bingo frames (cell tag, position, item) within 20 blocks, ordered by cell number. */
+    private static int cells(CommandContext<CommandSourceStack> ctx) {
+        ServerLevel level = ctx.getSource().getLevel();
+        BlockPos c = BlockPos.containing(ctx.getSource().getPosition());
+        List<ItemFrame> list = new java.util.ArrayList<>(level.getEntitiesOfClass(ItemFrame.class, new AABB(c).inflate(20)));
+        list.sort(java.util.Comparator.comparingInt((ItemFrame f) -> cellOf(f, "bingo.k")).thenComparingInt(f -> cellOf(f, "bingo.n")));
+        for (ItemFrame f : list) {
+            String item = f.getItem().isEmpty() ? "-" : String.valueOf(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(f.getItem().getItem()));
+            boolean orig = f.getTags().contains("bingo.orig");
+            String line = "[cells] " + (orig ? "orig" : "fill") + " k=" + cellOf(f, "bingo.k") + " n=" + cellOf(f, "bingo.n")
+                + " pos=" + f.blockPosition().toShortString() + " item=" + item;
+            ctx.getSource().sendSuccess(() -> Component.literal(line), false);
+        }
+        return list.size();
+    }
+
+    private static int cellOf(ItemFrame f, String prefix) {
+        for (String t : f.getTags()) {
+            if (t.startsWith(prefix)) {
+                try { return Integer.parseInt(t.substring(prefix.length())); } catch (NumberFormatException ignored) { }
+            }
+        }
+        return -1;
     }
 
     /** Prints info about item frames within 16 blocks, to find out why frames pop off. */
