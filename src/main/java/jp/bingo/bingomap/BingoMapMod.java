@@ -9,6 +9,7 @@ import com.mojang.brigadier.context.CommandContext;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -24,6 +25,8 @@ import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.MapItem;
+import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.saveddata.maps.MapId;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
@@ -35,6 +38,8 @@ import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
  *   /bingomap wipe <players>                             clear the players' ender chests
  *   /bingomap frame <pos> <roles>                        spawn a south-facing invulnerable item frame (roles joined by +)
  *   /bingomap diag                                       print item-frame diagnostics around the executor
+ *   /bingomap dim border <prep|play> <on|off>             4000x4000 border + barrier walls on the axes
+ *   /bingomap purge <players>                            remove elytras / spawn eggs
  *   /bingomap dim open|close <prep|play>                 create / delete the same-seed temporary worlds
  * Corner = block position of the top-left (west / top) item frame of a 5x5 wall facing south.
  */
@@ -44,6 +49,7 @@ public class BingoMapMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        ServerTickEvents.END_SERVER_TICK.register(BingoBarriers::tick);
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
             dispatcher.register(Commands.literal("bingomap")
                 .then(Commands.literal("render")
@@ -67,7 +73,14 @@ public class BingoMapMod implements ModInitializer {
                             .executes(ctx -> dim(ctx, true))))
                     .then(Commands.literal("close")
                         .then(Commands.argument("kind", StringArgumentType.word())
-                            .executes(ctx -> dim(ctx, false)))))
+                            .executes(ctx -> dim(ctx, false))))
+                    .then(Commands.literal("border")
+                        .then(Commands.argument("kind", StringArgumentType.word())
+                            .then(Commands.literal("on").executes(ctx -> border(ctx, true)))
+                            .then(Commands.literal("off").executes(ctx -> border(ctx, false))))))
+                .then(Commands.literal("purge")
+                    .then(Commands.argument("targets", EntityArgument.players())
+                        .executes(BingoMapMod::purge)))
                 .then(Commands.literal("wipe")
                     .then(Commands.argument("targets", EntityArgument.players())
                         .executes(BingoMapMod::wipe)))));
@@ -115,6 +128,32 @@ public class BingoMapMod implements ModInitializer {
             BingoWorlds.DIAG = false;
         }
         return list.size();
+    }
+
+    private static int border(CommandContext<CommandSourceStack> ctx, boolean on) {
+        String kind = StringArgumentType.getString(ctx, "kind");
+        if (!kind.equals("prep") && !kind.equals("play")) {
+            ctx.getSource().sendFailure(Component.literal("kind must be prep or play"));
+            return 0;
+        }
+        BingoWorlds.setBorder(ctx.getSource().getServer(), kind, on);
+        return 1;
+    }
+
+    /** Removes elytras and spawn eggs from the players' inventories (special rule: creative window). */
+    private static int purge(CommandContext<CommandSourceStack> ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        int n = 0;
+        for (ServerPlayer p : EntityArgument.getPlayers(ctx, "targets")) {
+            Inventory inv = p.getInventory();
+            for (int i = 0; i < inv.getContainerSize(); i++) {
+                ItemStack st = inv.getItem(i);
+                if (!st.isEmpty() && (st.is(Items.ELYTRA) || st.getItem() instanceof SpawnEggItem)) {
+                    inv.setItem(i, ItemStack.EMPTY);
+                    n++;
+                }
+            }
+        }
+        return n;
     }
 
     private static int dim(CommandContext<CommandSourceStack> ctx, boolean open) {

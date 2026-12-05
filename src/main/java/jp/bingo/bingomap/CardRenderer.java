@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
@@ -172,10 +173,37 @@ final class CardRenderer {
                             if (ov != null) applyTinted(base, ov, pc.getColor() & 0xFFFFFF);
                         }
                     }
+                    switch (name) {
+                        case "leather_helmet", "leather_chestplate", "leather_leggings", "leather_boots", "leather_horse_armor" -> {
+                            int dye = DyedItemColor.getOrDefault(stack, 0xA06540) & 0xFFFFFF;
+                            tintBase(base, dye);
+                            int[] ov = loader.load("item/" + name + "_overlay");
+                            if (ov != null) overlayPlain(base, ov);
+                        }
+                        default -> { }
+                    }
                     return base;
                 }
             }
             return fallback(name);
+        }
+
+        private static void tintBase(int[] base, int rgb) {
+            int tr = (rgb >> 16) & 255, tg = (rgb >> 8) & 255, tb = rgb & 255;
+            for (int i = 0; i < base.length; i++) {
+                int a = (base[i] >>> 24) & 255;
+                if (a < 128) continue;
+                int r = ((base[i] >> 16) & 255) * tr / 255;
+                int g = ((base[i] >> 8) & 255) * tg / 255;
+                int b = (base[i] & 255) * tb / 255;
+                base[i] = 0xFF000000 | (r << 16) | (g << 8) | b;
+            }
+        }
+
+        private static void overlayPlain(int[] base, int[] overlay) {
+            for (int i = 0; i < base.length; i++) {
+                if (((overlay[i] >>> 24) & 255) >= 128) base[i] = overlay[i];
+            }
         }
 
         private static void applyTinted(int[] base, int[] overlay, int rgb) {

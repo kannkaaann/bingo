@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import xyz.nucleoid.fantasy.Fantasy;
 import xyz.nucleoid.fantasy.RuntimeWorldConfig;
@@ -77,7 +78,23 @@ public final class BingoWorlds {
         OPEN.put(kind, list);
     }
 
+    /** Border mode for <kind>_overworld: 4000x4000 border centred on 0,0 + barrier walls on the axes. */
+    public static synchronized void setBorder(MinecraftServer server, String kind, boolean on) {
+        ServerLevel level = server.getLevel(key(kind + "_overworld"));
+        if (level != null) {
+            WorldBorder b = level.getWorldBorder();
+            if (on) {
+                b.setCenter(0.0, 0.0);
+                b.setSize(4000.0);
+            } else {
+                b.setSize(5.9999968E7);
+            }
+        }
+        BingoBarriers.enable(kind, on);
+    }
+
     public static synchronized void close(MinecraftServer server, String kind) {
+        BingoBarriers.enable(kind, false);
         List<RuntimeWorldHandle> list = OPEN.remove(kind);
         if (list == null) return;
         for (RuntimeWorldHandle h : list) {
