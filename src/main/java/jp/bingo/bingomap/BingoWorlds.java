@@ -26,6 +26,8 @@ import xyz.nucleoid.fantasy.RuntimeWorldHandle;
  */
 public final class BingoWorlds {
     private static final Map<String, List<RuntimeWorldHandle>> OPEN = new HashMap<>();
+    /** Seed for the next games' temporary worlds. null = use the main world's seed. */
+    private static volatile Long seedOverride = null;
 
     /** true while /bingomap diag runs, so it can report the real (un-patched) survival check. */
     public static volatile boolean DIAG = false;
@@ -50,11 +52,23 @@ public final class BingoWorlds {
         return partner(dim) != null;
     }
 
+    public static long currentSeed(MinecraftServer server) {
+        Long o = seedOverride;
+        return o != null ? o : server.overworld().getSeed();
+    }
+
+    /** Picks a brand-new random seed for the following game (prep and play worlds of one game share it). */
+    public static synchronized long newSeed() {
+        long v = new java.util.Random().nextLong();
+        seedOverride = v;
+        return v;
+    }
+
     public static synchronized void open(MinecraftServer server, String kind) {
         close(server, kind);
         Fantasy fantasy = Fantasy.get(server);
         ServerLevel overworld = server.overworld();
-        long seed = overworld.getSeed();
+        long seed = currentSeed(server);
         List<RuntimeWorldHandle> list = new ArrayList<>();
 
         RuntimeWorldConfig owCfg = new RuntimeWorldConfig()

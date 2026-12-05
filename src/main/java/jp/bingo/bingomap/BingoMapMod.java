@@ -71,6 +71,16 @@ public class BingoMapMod implements ModInitializer {
                                     .executes(BingoMapMod::frame))))))
                 .then(Commands.literal("diag")
                     .executes(BingoMapMod::diag))
+                .then(Commands.literal("seed")
+                    .then(Commands.literal("new").executes(ctx -> {
+                        BingoWorlds.newSeed();
+                        return 1;
+                    }))
+                    .then(Commands.literal("show").executes(ctx -> {
+                        long seed = BingoWorlds.currentSeed(ctx.getSource().getServer());
+                        ctx.getSource().sendSuccess(() -> Component.literal("[bingomap] seed for the next game: " + seed), false);
+                        return 1;
+                    })))
                 .then(Commands.literal("cells")
                     .executes(BingoMapMod::cells))
                 .then(Commands.literal("dim")
