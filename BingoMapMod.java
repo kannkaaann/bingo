@@ -97,6 +97,8 @@ public class BingoMapMod implements ModInitializer {
                         .then(Commands.argument("kind", StringArgumentType.word())
                             .then(Commands.literal("on").executes(ctx -> border(ctx, true)))
                             .then(Commands.literal("off").executes(ctx -> border(ctx, false))))))
+                .then(Commands.literal("version")
+                    .executes(ctx -> 180)) // data pack compares this number (1.8.0 -> 180)
                 .then(Commands.literal("mark")
                     .then(Commands.argument("targets", EntityArgument.players())
                         .executes(BingoMapMod::mark)))
