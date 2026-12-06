@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
+import net.minecraft.world.level.dimension.end.EndDragonFight;
 import xyz.nucleoid.fantasy.Fantasy;
 import xyz.nucleoid.fantasy.RuntimeWorldConfig;
 import xyz.nucleoid.fantasy.RuntimeWorldHandle;
@@ -48,8 +49,22 @@ public final class BingoWorlds {
         return null;
     }
 
+    /** Overworld <-> End partner (used by the End portal), or null if it is not one of ours. */
+    public static ResourceKey<Level> endPartner(ResourceKey<Level> dim) {
+        if (dim == null) return null;
+        for (String kind : new String[] {"prep", "play"}) {
+            if (dim.equals(key(kind + "_overworld"))) return key(kind + "_end");
+            if (dim.equals(key(kind + "_end"))) return key(kind + "_overworld");
+        }
+        return null;
+    }
+
+    public static boolean isOurEnd(ResourceKey<Level> dim) {
+        return dim != null && (dim.equals(key("prep_end")) || dim.equals(key("play_end")));
+    }
+
     public static boolean isOurs(ResourceKey<Level> dim) {
-        return partner(dim) != null;
+        return partner(dim) != null || isOurEnd(dim);
     }
 
     public static long currentSeed(MinecraftServer server) {
@@ -88,6 +103,20 @@ public final class BingoWorlds {
                 .setShouldTickTime(true)
                 .setMirrorOverworldGameRules(true);
             list.add(fantasy.openTemporaryWorld(Identifier.fromNamespaceAndPath("bingo", kind + "_nether"), neCfg));
+        }
+
+        ServerLevel end = server.getLevel(Level.END);
+        if (end != null) {
+            // The dragon fight state is stored globally in the world data: reset it so that every
+            // temporary End starts with a living Ender Dragon (also after it was killed in the prep phase).
+            server.getWorldData().setEndDragonFightData(EndDragonFight.Data.DEFAULT);
+            RuntimeWorldConfig endCfg = new RuntimeWorldConfig()
+                .setDimensionType(BuiltinDimensionTypes.END)
+                .setGenerator(end.getChunkSource().getGenerator())
+                .setSeed(seed)
+                .setShouldTickTime(false)
+                .setMirrorOverworldGameRules(true);
+            list.add(fantasy.openTemporaryWorld(Identifier.fromNamespaceAndPath("bingo", kind + "_end"), endCfg));
         }
         OPEN.put(kind, list);
     }
