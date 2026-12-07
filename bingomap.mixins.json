@@ -5,8 +5,7 @@
   "mixins": [
     "NetherPortalBlockMixin",
     "BaseFireBlockMixin",
-    "ItemFrameMixin",
-    "EndPortalBlockMixin"
+    "ItemFrameMixin"
   ],
   "injectors": {
     "defaultRequire": 0

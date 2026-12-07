@@ -84,6 +84,20 @@ public class BingoMapMod implements ModInitializer {
                         ctx.getSource().sendSuccess(() -> Component.literal("[bingomap] seed for the next game: " + seed), false);
                         return 1;
                     })))
+                .then(Commands.literal("worlds")
+                    .executes(ctx -> {
+                        int n = 0;
+                        for (var key : ctx.getSource().getServer().levelKeys()) {
+                            String k = String.valueOf(key);
+                            if (k.contains("bingo")) {
+                                ctx.getSource().sendSuccess(() -> Component.literal("[worlds] " + k), false);
+                                n++;
+                            }
+                        }
+                        final int count = n;
+                        ctx.getSource().sendSuccess(() -> Component.literal("[worlds] bingo worlds loaded: " + count), false);
+                        return count;
+                    }))
                 .then(Commands.literal("cells")
                     .executes(BingoMapMod::cells))
                 .then(Commands.literal("dim")
@@ -98,7 +112,7 @@ public class BingoMapMod implements ModInitializer {
                             .then(Commands.literal("on").executes(ctx -> border(ctx, true)))
                             .then(Commands.literal("off").executes(ctx -> border(ctx, false))))))
                 .then(Commands.literal("version")
-                    .executes(ctx -> 200)) // version code: 2.0.0 -> 200 (same number as the data pack)
+                    .executes(ctx -> 210)) // version code: 2.1.0 -> 210 (same number as the data pack)
                 .then(Commands.literal("mark")
                     .then(Commands.argument("targets", EntityArgument.players())
                         .executes(BingoMapMod::mark)))
@@ -203,7 +217,9 @@ public class BingoMapMod implements ModInitializer {
             for (int i = 0; i < inv.getContainerSize(); i++) {
                 ItemStack st = inv.getItem(i);
                 if (st.isEmpty()) continue;
-                CompoundTag tag = st.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+                CustomData existing = st.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
+                if (existing.contains("bingo_creative")) continue;
+                CompoundTag tag = existing.copyTag();
                 tag.putBoolean("bingo_creative", true);
                 st.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
                 n++;

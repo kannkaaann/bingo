@@ -49,16 +49,6 @@ public final class BingoWorlds {
         return null;
     }
 
-    /** Overworld <-> End partner (used by the End portal), or null if it is not one of ours. */
-    public static ResourceKey<Level> endPartner(ResourceKey<Level> dim) {
-        if (dim == null) return null;
-        for (String kind : new String[] {"prep", "play"}) {
-            if (dim.equals(key(kind + "_overworld"))) return key(kind + "_end");
-            if (dim.equals(key(kind + "_end"))) return key(kind + "_overworld");
-        }
-        return null;
-    }
-
     public static boolean isOurEnd(ResourceKey<Level> dim) {
         return dim != null && (dim.equals(key("prep_end")) || dim.equals(key("play_end")));
     }
