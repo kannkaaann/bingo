@@ -53,6 +53,7 @@ public class BingoMapMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        org.slf4j.LoggerFactory.getLogger("bingomap").info("bingomap 2.2.0 (code 220) loaded");
         ServerTickEvents.END_SERVER_TICK.register(BingoBarriers::tick);
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
             dispatcher.register(Commands.literal("bingomap")
@@ -112,7 +113,7 @@ public class BingoMapMod implements ModInitializer {
                             .then(Commands.literal("on").executes(ctx -> border(ctx, true)))
                             .then(Commands.literal("off").executes(ctx -> border(ctx, false))))))
                 .then(Commands.literal("version")
-                    .executes(ctx -> 210)) // version code: 2.1.0 -> 210 (same number as the data pack)
+                    .executes(ctx -> 220)) // version code: 2.2.0 -> 220 (same number as the data pack)
                 .then(Commands.literal("mark")
                     .then(Commands.argument("targets", EntityArgument.players())
                         .executes(BingoMapMod::mark)))
